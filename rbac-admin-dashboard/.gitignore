@@ -1,8 +1,11 @@
+# Dependencies
 node_modules/
+
+# Environment variables and secrets
 .env
-*.log
-dist/
-build/
+.env.*
+!.env.example
+
 # Database files
 *.db
 *.sqlite
@@ -10,34 +13,19 @@ build/
 *.db-shm
 *.db-wal
 
-# Temporary files
+# Logs and temporary files
+*.log
 *.tmp
 *.bak
+
+# Build files
+dist/
+build/
+coverage/
 
 # Python cache
 __pycache__/
 *.py[cod]
 
-# Coverage reports
-coverage/
-# Environment files
-**/.env
-**/.env.*
-!**/.env.example
-
-# Database files
-*.db
-*.sqlite
-*.sqlite3
-*.db-shm
-*.db-wal
-
-# Frontend generated files
-frontend/dist/
-
 # Vite temporary files
 *.timestamp-*.mjs
-
-# Backups
-*.bak
-*.tmp

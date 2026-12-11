@@ -16,3 +16,6 @@ db-config-output.txt
 .terraform/
 *.tfstate
 *.tfstate.*
+
+# Vite temporary files
+*.timestamp-*.mjs
