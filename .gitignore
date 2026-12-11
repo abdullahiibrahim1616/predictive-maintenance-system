@@ -19,3 +19,12 @@ db-config-output.txt
 
 # Vite temporary files
 *.timestamp-*.mjs
+
+# Local databases and deployment backups
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+*.db-shm
+*.db-wal
+*.pre-deployment-backup

@@ -1,6 +1,10 @@
 # Docker Compose Deployment
 
-The Compose stack runs the main API, PostgreSQL, the main frontend, and the optional RBAC admin portal. PostgreSQL and application credentials are read from local secret files mounted into their containers; do not put secret values in `.env` or commit them. SQLite is retained only as a local/test dependency; the production image excludes it and uses PostgreSQL.
+The Compose stack runs the main API, PostgreSQL, the main frontend, and the optional RBAC admin portal. PostgreSQL and application credentials are read from local secret files mounted into their containers. Keep those secret files and any local `.env` files out of source control. SQLite is retained only as a local/test dependency; the production image excludes it and uses PostgreSQL.
+
+## Migrate local SQLite data to PostgreSQL
+
+Set `DB_TYPE=postgres` and `DATABASE_URL` in `backend/.env`, then run `npm run db:migrate:postgres` from `backend/`. The command tests the connection, creates a timestamped SQLite snapshot under `backend/backups/`, applies the PostgreSQL schema migrations, and copies all records in a transaction before verifying every table. It refuses to merge into destination tables that already contain records. Run `npm run db:migrate:postgres -- --verify-only` to repeat the read-only table and record verification later.
 
 ## Prepare secrets (PowerShell)
 

@@ -1,13 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { Database } from 'lucide-react';
-import { DEMO_ACCOUNTS, getDemoAccount, DEMO_PASSWORD } from './config/demoAccounts';
+
 import Navbar from './components/Navbar';
 
 const DEMO_CONTACTS = {
-  admin: DEMO_ACCOUNTS[0].email,
-  maintenance: DEMO_ACCOUNTS[1].email,
-  operations: DEMO_ACCOUNTS[2].email,
-  technician: DEMO_ACCOUNTS[3].email
+  admin: 'admin@example.com',
+  maintenance: 'maintenance@example.com',
+  operations: 'operations@example.com',
+  technician: 'technician@example.com'
 };
 import LoginScreen from './components/LoginScreen';
 import SuperAdminView from './components/SuperAdminView';
@@ -237,39 +237,6 @@ export default function App() {
     setNotifications([]);
   };
 
-  // Demo Role Switching Handler (Super Admin only, strictly via server authentication)
-  const handleSelectRole = async (role) => {
-    const target = getDemoAccount(role);
-    if (!target) return;
-
-    const roleProfiles = {
-      SUPER_ADMIN: { email: target.email, password: DEMO_PASSWORD },
-      MAINTENANCE_MANAGER: { email: target.email, password: DEMO_PASSWORD },
-      OPERATIONS_MANAGER: { email: target.email, password: DEMO_PASSWORD },
-      TECHNICIAN: { email: target.email, password: DEMO_PASSWORD }
-    };
-    const selectedRole = roleProfiles[role];
-    if (!selectedRole) return;
-
-    try {
-      const res = await fetch('/api/v1/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: selectedRole.email, password: selectedRole.password })
-      });
-      const data = await res.json();
-      if (res.ok && data.success && data.token) {
-        setAuthToken(data.token);
-        localStorage.setItem('auth_token', data.token);
-        setCurrentUser(data.user);
-      } else {
-        alert(`Failed to switch role to ${role}: ${data.error || 'Server rejected credentials.'}`);
-      }
-    } catch (err) {
-      alert(`Cannot switch role: Backend server unreachable.`);
-    }
-  };
-
   // Telemetry Ingestion Handler
   const handleIngestTelemetry = async (payload) => {
     try {
@@ -446,7 +413,6 @@ export default function App() {
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--bg-primary)' }}>
       <Navbar
         currentUser={currentUser}
-        onSelectRole={handleSelectRole}
         onLogout={handleLogout}
         onOpenChangePassword={() => setIsChangePasswordOpen(true)}
         activeTab={activeTab}

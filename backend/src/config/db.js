@@ -73,8 +73,20 @@ if (DB_TYPE === 'sqlite') {
     };
 
     const databasePassword = readSecret('DB_PASSWORD_FILE', 'DB_PASSWORD');
-    const poolConfig = process.env.DATABASE_URL
-        ? { connectionString: process.env.DATABASE_URL }
+    const sslEnabled = process.env.DB_SSL === 'false'
+        ? false
+        : process.env.DB_SSL === 'true' || Boolean(process.env.DATABASE_URL) || process.env.NODE_ENV === 'production';
+    const connectionString = process.env.DATABASE_URL
+        ? (() => {
+            const url = new URL(process.env.DATABASE_URL);
+            if (sslEnabled && url.searchParams.get('sslmode') === 'require') {
+                url.searchParams.set('sslmode', 'verify-full');
+            }
+            return url.toString();
+        })()
+        : null;
+    const poolConfig = connectionString
+        ? { connectionString }
         : {
             host: process.env.DB_HOST,
             port: Number(process.env.DB_PORT || 5432),
@@ -90,9 +102,7 @@ if (DB_TYPE === 'sqlite') {
 
     const pool = new Pool({
         ...poolConfig,
-        ssl: process.env.NODE_ENV === 'production' && process.env.DB_SSL !== 'false'
-            ? { rejectUnauthorized: false }
-            : false
+        ssl: sslEnabled ? { rejectUnauthorized: true } : false
     });
 
     pool.on('error', (err) => {

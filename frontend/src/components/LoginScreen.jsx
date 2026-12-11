@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { Activity, Shield, Zap, Lock, Eye, EyeOff, ChevronRight, Radio } from 'lucide-react';
-import { DEMO_ACCOUNTS, DEMO_PASSWORD } from '../config/demoAccounts';
 
 // Animated live telemetry ticker data — Seplat Energy assets
 const LIVE_FEEDS = [
@@ -12,11 +11,10 @@ const LIVE_FEEDS = [
 ];
 
 export default function LoginScreen({ onLogin }) {
-  const [email, setEmail] = useState(DEMO_ACCOUNTS[0].email);
-  const [password, setPassword] = useState(DEMO_PASSWORD);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [selectedRole, setSelectedRole] = useState(null);
   const [tickerIndex, setTickerIndex] = useState(0);
   const [pulseNodes, setPulseNodes] = useState([]);
   const [loginError, setLoginError] = useState('');
@@ -76,13 +74,6 @@ export default function LoginScreen({ onLogin }) {
     } finally {
       setIsLoading(false);
     }
-  };
-
-  const handleQuickLogin = (account) => {
-    setEmail(account.email);
-    setPassword(DEMO_PASSWORD);
-    setSelectedRole(account.role);
-    performLogin(account.email, DEMO_PASSWORD);
   };
 
   const handleSubmit = async (e) => {
@@ -338,42 +329,6 @@ export default function LoginScreen({ onLogin }) {
             )}
           </button>
         </form>
-
-        {/* Demo Accounts */}
-        <div style={{ marginTop: '28px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '14px' }}>
-            <div style={{ flex: 1, height: '1px', background: 'rgba(255,255,255,0.08)' }} />
-            <span style={{ fontSize: '0.75rem', color: '#6b7280', fontWeight: 600 }}>DEMO ACCOUNTS</span>
-            <div style={{ flex: 1, height: '1px', background: 'rgba(255,255,255,0.08)' }} />
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-            {DEMO_ACCOUNTS.map(acc => (
-              <button
-                key={acc.role}
-                onClick={() => handleQuickLogin(acc)}
-                style={{
-                  padding: '10px 12px',
-                  background: selectedRole === acc.role ? `${acc.color}18` : 'rgba(255,255,255,0.03)',
-                  border: `1px solid ${selectedRole === acc.role ? acc.color + '50' : 'rgba(255,255,255,0.07)'}`,
-                  borderRadius: '10px',
-                  cursor: 'pointer',
-                  textAlign: 'left',
-                  transition: 'all 0.2s ease'
-                }}
-              >
-                <div style={{ fontSize: '0.72rem', fontWeight: 700, color: acc.color, marginBottom: '2px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                  {acc.label}
-                </div>
-                <div style={{ fontSize: '0.75rem', color: '#9ca3af' }}>{acc.desc}</div>
-              </button>
-            ))}
-          </div>
-
-          <p style={{ fontSize: '0.72rem', color: '#6b7280', textAlign: 'center', marginTop: '12px' }}>
-            Click any demo account to pre-fill credentials. Password: <code style={{ color: '#9ca3af' }}>{DEMO_PASSWORD}</code>
-          </p>
-        </div>
 
         {/* Security badges */}
         <div style={{ marginTop: '24px', paddingTop: '20px', borderTop: '1px solid rgba(255,255,255,0.06)', display: 'flex', justifyContent: 'center', gap: '16px', flexWrap: 'wrap' }}>

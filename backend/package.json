@@ -8,6 +8,7 @@
     "dev": "node src/server.js",
     "db:backup": "node scripts/db-backup.js",
     "db:restore": "node scripts/db-restore.js",
+    "db:migrate:postgres": "node scripts/migrate-sqlite-to-postgres.js",
     "db:migrate": "node src/database/migrator.js",
     "test": "node test_auth_flow.js && node --test test_aws_integrations.test.js",
     "test:aws": "node --test test_aws_integrations.test.js"

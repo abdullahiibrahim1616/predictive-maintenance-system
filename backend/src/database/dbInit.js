@@ -1,4 +1,4 @@
-const { run, get, query } = require('../config/db');
+const { run, get, query, dbType } = require('../config/db');
 const bcrypt = require('bcryptjs');
 const fs = require('fs');
 const path = require('path');
@@ -138,6 +138,29 @@ async function initDatabase() {
         )
     `);
 
+    if (dbType === 'postgres' || dbType === 'postgresql') {
+        const existingData = await get(`
+            SELECT
+                (SELECT COUNT(*) FROM facilities) +
+                (SELECT COUNT(*) FROM equipment) +
+                (SELECT COUNT(*) FROM users) +
+                (SELECT COUNT(*) FROM telemetry_logs) +
+                (SELECT COUNT(*) FROM work_orders) +
+                (SELECT COUNT(*) FROM cost_avoidance_reports) +
+                (SELECT COUNT(*) FROM audit_logs) +
+                (SELECT COUNT(*) FROM roles) +
+                (SELECT COUNT(*) FROM permissions) +
+                (SELECT COUNT(*) FROM role_permissions) +
+                (SELECT COUNT(*) FROM notifications) +
+                (SELECT COUNT(*) FROM refresh_tokens) AS count
+        `);
+
+        if (Number(existingData.count) > 0) {
+            console.log('Existing PostgreSQL data detected. Skipping seed-data changes.');
+            return;
+        }
+    }
+
     // Check and Seed RBAC Roles & Permissions
     const roleCount = await get(`SELECT COUNT(*) as count FROM roles`);
     if (!roleCount || Number(roleCount.count) === 0) {
@@ -233,10 +256,83 @@ async function initDatabase() {
             [f.id, f.name, f.region, f.facility_type]);
     }
 
+    
     // 2. Check if seed data exists
     const userCount = await get(`SELECT COUNT(*) as count FROM users`);
-    if (userCount && userCount.count > 0) {
+
+    // PRODUCTION: Never overwrite existing production accounts.
+    if (process.env.NODE_ENV === 'production') {
+        if (userCount && Number(userCount.count) > 0) {
+            console.log('Production users detected. Skipping demo account seeding.');
+            return;
+        }
+
+        const adminEmail = process.env.BOOTSTRAP_ADMIN_EMAIL;
+        const adminPasswordEnv = process.env.BOOTSTRAP_ADMIN_PASSWORD;
+        const adminPasswordFile = process.env.BOOTSTRAP_ADMIN_PASSWORD_FILE;
+
+        if (!adminEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(adminEmail.trim())) {
+            throw new Error('A valid BOOTSTRAP_ADMIN_EMAIL is required.');
+        }
+
+        let adminPassword;
+
+        if (adminPasswordEnv) {
+            adminPassword = adminPasswordEnv.trim();
+        } else if (adminPasswordFile) {
+            const adminPasswordPath = path.isAbsolute(adminPasswordFile)
+                ? adminPasswordFile
+                : path.resolve(__dirname, '../../../', adminPasswordFile);
+
+            try {
+                adminPassword = fs.readFileSync(adminPasswordPath, 'utf8').trim();
+            } catch (err) {
+                throw new Error(`Could not read bootstrap password file: ${err.message}`);
+            }
+        } else {
+            throw new Error('BOOTSTRAP_ADMIN_PASSWORD or BOOTSTRAP_ADMIN_PASSWORD_FILE is required.');
+        }
+
+        if (adminPassword.length < 12) {
+            throw new Error('Production administrator password must contain at least 12 characters.');
+        }
+
+        const facilityId = 'fac-bootstrap';
+
+        await run(
+            `INSERT INTO facilities (id, name, region, facility_type)
+             VALUES (?, ?, ?, ?)
+             ON CONFLICT (id) DO NOTHING`,
+            [
+                facilityId,
+                process.env.BOOTSTRAP_ADMIN_FACILITY_NAME || 'Primary Facility',
+                'Unassigned',
+                'Operations Facility'
+            ]
+        );
+
+        await run(
+            `INSERT INTO users (id, full_name, email, password_hash, role, facility_id)
+             VALUES (?, ?, ?, ?, ?, ?)
+             ON CONFLICT (email) DO NOTHING`,
+            [
+                'usr-bootstrap-admin',
+                process.env.BOOTSTRAP_ADMIN_NAME || 'System Administrator',
+                adminEmail.trim().toLowerCase(),
+                await bcrypt.hash(adminPassword, 10),
+                'SUPER_ADMIN',
+                facilityId
+            ]
+        );
+
+        console.log('Production bootstrap administrator initialized.');
+        return;
+    }
+
+    // DEVELOPMENT ONLY: Synchronize existing demo accounts.
+    if (userCount && Number(userCount.count) > 0) {
         const demoPassword = (process.env.DEMO_PASSWORD || 'ChangeMe!2026').trim();
+
         const demoUsers = [
             { id: 'usr-admin', name: 'System Administrator', email: (process.env.DEMO_ADMIN_EMAIL || process.env.BOOTSTRAP_ADMIN_EMAIL || 'admin@localhost.test').trim().toLowerCase(), role: 'SUPER_ADMIN', facId: 'fac-1' },
             { id: 'usr-maint', name: 'Maintenance Manager', email: (process.env.DEMO_MAINTENANCE_EMAIL || 'maint.mgr@localhost.test').trim().toLowerCase(), role: 'MAINTENANCE_MANAGER', facId: 'fac-2' },
@@ -246,6 +342,7 @@ async function initDatabase() {
 
         for (const u of demoUsers) {
             const passwordHash = await bcrypt.hash(demoPassword, 10);
+
             await run(`
                 INSERT INTO users (id, full_name, email, password_hash, role, facility_id)
                 VALUES (?, ?, ?, ?, ?, ?)
@@ -258,54 +355,10 @@ async function initDatabase() {
             `, [u.id, u.name, u.email, passwordHash, u.role, u.facId]);
         }
 
-        console.log('✅ Database already populated. Demo credentials synchronized to the current environment configuration.');
+        console.log('Database already populated. Demo credentials synchronized.');
         return;
     }
 
-    if (process.env.NODE_ENV === 'production') {
-        const adminEmail = process.env.BOOTSTRAP_ADMIN_EMAIL;
-        const adminPasswordFile = process.env.BOOTSTRAP_ADMIN_PASSWORD_FILE;
-        if (!adminEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(adminEmail.trim())) {
-            throw new Error('A valid BOOTSTRAP_ADMIN_EMAIL is required to initialize the production database.');
-        }
-        if (!adminPasswordFile) {
-            throw new Error('BOOTSTRAP_ADMIN_PASSWORD_FILE is required to initialize the production database.');
-        }
-
-        let adminPassword;
-        const adminPasswordPath = path.isAbsolute(adminPasswordFile) ? adminPasswordFile : path.resolve(__dirname, '../../../', adminPasswordFile);
-        try {
-            adminPassword = fs.readFileSync(adminPasswordPath, 'utf8').trim();
-        } catch (err) {
-            throw new Error(`Could not read BOOTSTRAP_ADMIN_PASSWORD_FILE: ${err.message}`);
-        }
-        if (adminPassword.length < 12) {
-            throw new Error('The production bootstrap administrator password must contain at least 12 characters.');
-        }
-
-        const facilityId = 'fac-bootstrap';
-        await run(
-            `INSERT INTO facilities (id, name, region, facility_type) VALUES (?, ?, ?, ?)`,
-            [facilityId, process.env.BOOTSTRAP_ADMIN_FACILITY_NAME || 'Primary Facility', 'Unassigned', 'Operations Facility']
-        );
-        await run(
-            `INSERT INTO users (id, full_name, email, password_hash, role, facility_id) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (email) DO UPDATE SET
-                full_name = excluded.full_name,
-                password_hash = excluded.password_hash,
-                role = excluded.role,
-                facility_id = excluded.facility_id`,
-            [
-                'usr-bootstrap-admin',
-                process.env.BOOTSTRAP_ADMIN_NAME || 'System Administrator',
-                adminEmail.trim().toLowerCase(),
-                await bcrypt.hash(adminPassword, 10),
-                'SUPER_ADMIN',
-                facilityId
-            ]
-        );
-        console.log('✅ Production bootstrap administrator created.');
-        return;
-    }
 
     console.log('🌱 Seeding Database with Seplat Energy Plc Assets & Demo Accounts...');
 
