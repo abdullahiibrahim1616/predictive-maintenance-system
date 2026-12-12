@@ -10,7 +10,7 @@ const LIVE_FEEDS = [
   { tag: 'HPV-SEP-201', metric: 'Flow Rate', value: '31,000 BPD', status: 'NORMAL' }
 ];
 
-export default function LoginScreen({ onLogin }) {
+export default function LoginScreen({ onLogin, onDemoLogin }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -329,6 +329,18 @@ export default function LoginScreen({ onLogin }) {
             )}
           </button>
         </form>
+
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={onDemoLogin}
+          style={{ width: '100%', padding: '12px', marginTop: '12px' }}
+        >
+          <Activity size={16} /> Explore Read-Only Demo
+        </button>
+        <p style={{ fontSize: '0.75rem', color: '#9ca3af', textAlign: 'center', marginTop: '8px' }}>
+          Sample data only. No account required.
+        </p>
 
         {/* Security badges */}
         <div style={{ marginTop: '24px', paddingTop: '20px', borderTop: '1px solid rgba(255,255,255,0.06)', display: 'flex', justifyContent: 'center', gap: '16px', flexWrap: 'wrap' }}>

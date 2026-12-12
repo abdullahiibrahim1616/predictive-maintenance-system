@@ -17,9 +17,10 @@ app.use(helmet({
     crossOriginResourcePolicy: { policy: "cross-origin" }
 }));
 
-const allowedOrigins = (process.env.CORS_ORIGIN || 'http://localhost:3000')
-    .split(',')
-    .map(o => o.trim());
+const allowedOrigins = [...new Set([
+    ...(process.env.CORS_ORIGIN || 'http://localhost:3000').split(',').map(o => o.trim()),
+    'https://predictive-maintenance-system-zeta.vercel.app'
+])];
 
 app.use(cors({
     origin: (origin, callback) => {

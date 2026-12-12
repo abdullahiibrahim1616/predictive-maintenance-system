@@ -25,6 +25,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('dashboard');
   const [isSimulatorOpen, setIsSimulatorOpen] = useState(false);
   const [backendOnline, setBackendOnline] = useState(false);
+  const [isDemoMode, setIsDemoMode] = useState(false);
 
   // Core Data States
   const [equipmentList, setEquipmentList] = useState([
@@ -149,6 +150,11 @@ export default function App() {
 
   // Try to load live data from backend on mount or user/token update
   useEffect(() => {
+    if (isDemoMode || !currentUser) {
+      setBackendOnline(false);
+      return;
+    }
+
     const syncFromBackend = async () => {
       try {
         const health = await fetch('/api/v1/health');
@@ -216,10 +222,11 @@ export default function App() {
     };
 
     syncFromBackend();
-  }, [currentUser, authToken]);
+  }, [currentUser, authToken, isDemoMode]);
 
   // Login handler
   const handleLogin = (user, token = null) => {
+    setIsDemoMode(false);
     if (token) {
       setAuthToken(token);
       localStorage.setItem('auth_token', token);
@@ -228,17 +235,37 @@ export default function App() {
     setActiveTab('dashboard');
   };
 
+  const handleDemoLogin = () => {
+    localStorage.removeItem('auth_token');
+    setAuthToken(null);
+    setCurrentUser({
+      id: 'public-demo-viewer',
+      full_name: 'Public Demo Viewer',
+      email: 'demo-viewer@example.invalid',
+      role: 'OPERATIONS_MANAGER',
+      facility_id: null
+    });
+    setIsDemoMode(true);
+    setBackendOnline(false);
+    setActiveTab('dashboard');
+  };
+
   // Logout handler
   const handleLogout = () => {
     localStorage.removeItem('auth_token');
     setAuthToken(null);
     setCurrentUser(null);
+    setIsDemoMode(false);
     setActiveTab('dashboard');
     setNotifications([]);
   };
 
   // Telemetry Ingestion Handler
   const handleIngestTelemetry = async (payload) => {
+    if (isDemoMode) {
+      return { success: false, error: 'Telemetry is disabled in read-only demo mode.' };
+    }
+
     try {
       const res = await fetch('/api/v1/telemetry/ingest', {
         method: 'POST',
@@ -352,6 +379,8 @@ export default function App() {
   };
 
   const handleCreateWorkOrder = (woData) => {
+    if (isDemoMode) return;
+
     const eq = equipmentList.find(e => e.id === woData.equipment_id);
     const newWO = {
       id: 'wo-' + Date.now(),
@@ -370,6 +399,8 @@ export default function App() {
   };
 
   const handleUpdateWOStatus = (woId, newStatus) => {
+    if (isDemoMode) return;
+
     setWorkOrders(prev => prev.map(wo => {
       if (wo.id === woId) {
         if (newStatus === 'COMPLETED') {
@@ -406,7 +437,7 @@ export default function App() {
 
   // Show login screen if not logged in
   if (!currentUser) {
-    return <LoginScreen onLogin={handleLogin} />;
+    return <LoginScreen onLogin={handleLogin} onDemoLogin={handleDemoLogin} />;
   }
 
   return (
@@ -419,6 +450,7 @@ export default function App() {
         setActiveTab={setActiveTab}
         backendOnline={backendOnline}
         notifications={notifications}
+        isDemoMode={isDemoMode}
       />
 
       {/* Floating Toast Alert Banner */}
@@ -443,6 +475,22 @@ export default function App() {
       )}
 
       <main style={{ flex: 1, maxWidth: '1400px', width: '100%', margin: '0 auto', padding: '24px' }}>
+        {isDemoMode && (
+          <div
+            role="status"
+            style={{
+              marginBottom: '20px',
+              padding: '12px 16px',
+              border: '1px solid rgba(16,185,129,0.35)',
+              borderRadius: '10px',
+              background: 'rgba(16,185,129,0.08)',
+              color: '#a7f3d0',
+              fontSize: '0.85rem'
+            }}
+          >
+            Read-only demo: this dashboard uses sample data. Changes and live API access are disabled.
+          </div>
+        )}
         {/* Tab View Routing */}
         {activeTab === 'simulator' ? (
           <div style={{ display: 'flex', justifyContent: 'center', padding: '40px 0' }}>
@@ -512,6 +560,7 @@ export default function App() {
               analyticsData={analyticsData}
               costAvoidanceReports={costAvoidanceReports}
               equipmentList={equipmentList}
+              isDemoMode={isDemoMode}
             />
           ) : (
             <TechnicianView

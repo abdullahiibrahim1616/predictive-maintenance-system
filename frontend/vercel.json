@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/api/(.*)",
-      "destination": "https://YOUR-RENDER-BACKEND.onrender.com/api/$1"
+      "destination": "https://predictive-maintenance-system-k28p.onrender.com/api/$1"
     }
   ]
 }

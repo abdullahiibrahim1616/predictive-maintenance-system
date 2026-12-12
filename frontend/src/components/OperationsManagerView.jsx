@@ -119,7 +119,7 @@ function CostBarChart({ reports }) {
   );
 }
 
-export default function OperationsManagerView({ analyticsData, costAvoidanceReports, equipmentList }) {
+export default function OperationsManagerView({ analyticsData, costAvoidanceReports, equipmentList, isDemoMode = false }) {
   const [liveAnalytics, setLiveAnalytics] = useState(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('overview');
@@ -151,6 +151,11 @@ export default function OperationsManagerView({ analyticsData, costAvoidanceRepo
   };
 
   useEffect(() => {
+    if (isDemoMode) {
+      setLoading(false);
+      return;
+    }
+
     const fetchAnalytics = async () => {
       try {
         const token = localStorage.getItem('auth_token');
@@ -166,7 +171,7 @@ export default function OperationsManagerView({ analyticsData, costAvoidanceRepo
       setLoading(false);
     };
     fetchAnalytics();
-  }, []);
+  }, [isDemoMode]);
 
   const totalSavedFormatted = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(kpis.totalCostAvoidedUsd);
   const fleetDist = getFleetDistribution();

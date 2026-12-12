@@ -57,6 +57,21 @@ async function runTests() {
             });
             assert(healthRes.status === 200 && healthRes.body.status === 'UP', 'Health check returns status UP');
 
+            // TEST 1B: Production frontend can preflight login requests
+            const corsRes = await makeRequest({
+                hostname: 'localhost', port: 5099, path: '/api/v1/auth/login', method: 'OPTIONS',
+                headers: {
+                    Origin: 'https://predictive-maintenance-system-zeta.vercel.app',
+                    'Access-Control-Request-Method': 'POST',
+                    'Access-Control-Request-Headers': 'content-type'
+                }
+            });
+            assert(
+                corsRes.status === 204 &&
+                    corsRes.headers['access-control-allow-origin'] === 'https://predictive-maintenance-system-zeta.vercel.app',
+                'CORS allows the deployed frontend login preflight'
+            );
+
             // TEST 2: Wrong password rejection (No Ghost Login)
             const badLogin = await makeRequest({
                 hostname: 'localhost', port: 5099, path: '/api/v1/auth/login', method: 'POST',

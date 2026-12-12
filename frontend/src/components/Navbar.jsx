@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Activity, BarChart3, Wrench, Key, Database, Cpu, Wifi, WifiOff, LogOut, Bell, Mail, MessageSquare, CheckCircle2 } from 'lucide-react';
 
-export default function Navbar({ currentUser, onLogout, onOpenChangePassword, activeTab, setActiveTab, backendOnline, notifications = [] }) {
+export default function Navbar({ currentUser, onLogout, onOpenChangePassword, activeTab, setActiveTab, backendOnline, notifications = [], isDemoMode = false }) {
   const [isNotifOpen, setIsNotifOpen] = useState(false);
 
   const roleBadges = {
@@ -66,16 +66,18 @@ export default function Navbar({ currentUser, onLogout, onOpenChangePassword, ac
               </h1>
               <span className="badge badge-emerald" style={{ fontSize: '0.6rem', padding: '2px 7px' }}>Cloud SaaS</span>
               {/* Backend status indicator */}
-              <span title={backendOnline ? 'Backend API connected' : 'Offline mode (IndexedDB Sync Enabled)'} style={{
+              <span title={isDemoMode ? 'Read-only sample data' : backendOnline ? 'Backend API connected' : 'Offline mode (IndexedDB Sync Enabled)'} style={{
                 display: 'inline-flex', alignItems: 'center', gap: '4px',
-                fontSize: '0.65rem', color: backendOnline ? '#10b981' : '#f59e0b',
+                fontSize: '0.65rem', color: isDemoMode || backendOnline ? '#10b981' : '#f59e0b',
                 fontWeight: 600
               }}>
-                {backendOnline
-                  ? <Wifi size={11} color="#10b981" />
-                  : <WifiOff size={11} color="#f59e0b" />}
+                {isDemoMode
+                  ? <Activity size={11} color="#10b981" />
+                  : backendOnline
+                    ? <Wifi size={11} color="#10b981" />
+                    : <WifiOff size={11} color="#f59e0b" />}
                 <span style={{ display: window.innerWidth < 1100 ? 'none' : 'inline' }}>
-                  {backendOnline ? 'API Live' : 'Offline (Sync Active)'}
+                  {isDemoMode ? 'Demo Data' : backendOnline ? 'API Live' : 'Offline (Sync Active)'}
                 </span>
               </span>
             </div>
@@ -96,14 +98,16 @@ export default function Navbar({ currentUser, onLogout, onOpenChangePassword, ac
             <BarChart3 size={14} /> Portal
           </button>
 
-          <button
-            id="nav-simulator"
-            className={`btn ${activeTab === 'simulator' ? 'btn-emerald' : 'btn-secondary'}`}
-            onClick={() => setActiveTab('simulator')}
-            style={{ padding: '7px 14px', fontSize: '0.78rem', gap: '6px' }}
-          >
-            <Activity size={14} /> Telemetry Sim
-          </button>
+          {!isDemoMode && (
+            <button
+              id="nav-simulator"
+              className={`btn ${activeTab === 'simulator' ? 'btn-emerald' : 'btn-secondary'}`}
+              onClick={() => setActiveTab('simulator')}
+              style={{ padding: '7px 14px', fontSize: '0.78rem', gap: '6px' }}
+            >
+              <Activity size={14} /> Telemetry Sim
+            </button>
+          )}
 
           {currentUser?.role === 'SUPER_ADMIN' && (
             <button
@@ -120,33 +124,34 @@ export default function Navbar({ currentUser, onLogout, onOpenChangePassword, ac
         {/* User Profile + Notification Bell + Role Switcher */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexShrink: 0 }}>
           {/* Notification Bell Icon */}
-          <div style={{ position: 'relative' }}>
-            <button
-              onClick={() => setIsNotifOpen(!isNotifOpen)}
-              className="btn btn-secondary"
-              style={{ padding: '7px 10px', borderRadius: '8px', position: 'relative' }}
-              title="AWS SNS/SES Notification Logs"
-            >
-              <Bell size={16} color={safeNotifs.length > 0 ? '#f59e0b' : '#9ca3af'} />
-              {safeNotifs.length > 0 && (
-                <span style={{
-                  position: 'absolute', top: '-4px', right: '-4px',
-                  background: '#f43f5e', color: '#fff', fontSize: '0.6rem',
-                  fontWeight: 800, padding: '1px 5px', borderRadius: '9999px',
-                  boxShadow: '0 0 6px rgba(244,63,94,0.6)'
-                }}>
-                  {safeNotifs.length}
-                </span>
-              )}
-            </button>
+          {!isDemoMode && (
+            <div style={{ position: 'relative' }}>
+              <button
+                onClick={() => setIsNotifOpen(!isNotifOpen)}
+                className="btn btn-secondary"
+                style={{ padding: '7px 10px', borderRadius: '8px', position: 'relative' }}
+                title="AWS SNS/SES Notification Logs"
+              >
+                <Bell size={16} color={safeNotifs.length > 0 ? '#f59e0b' : '#9ca3af'} />
+                {safeNotifs.length > 0 && (
+                  <span style={{
+                    position: 'absolute', top: '-4px', right: '-4px',
+                    background: '#f43f5e', color: '#fff', fontSize: '0.6rem',
+                    fontWeight: 800, padding: '1px 5px', borderRadius: '9999px',
+                    boxShadow: '0 0 6px rgba(244,63,94,0.6)'
+                  }}>
+                    {safeNotifs.length}
+                  </span>
+                )}
+              </button>
 
-            {/* Notification Dropdown Menu */}
-            {isNotifOpen && (
-              <div className="glass-card" style={{
-                position: 'absolute', right: 0, top: '44px', width: '360px',
-                maxHeight: '420px', overflowY: 'auto', padding: '16px',
-                background: '#0d1526', zIndex: 200, boxShadow: '0 10px 30px rgba(0,0,0,0.8)'
-              }}>
+              {/* Notification Dropdown Menu */}
+              {isNotifOpen && (
+                <div className="glass-card" style={{
+                  position: 'absolute', right: 0, top: '44px', width: '360px',
+                  maxHeight: '420px', overflowY: 'auto', padding: '16px',
+                  background: '#0d1526', zIndex: 200, boxShadow: '0 10px 30px rgba(0,0,0,0.8)'
+                }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '8px' }}>
                   <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#fff', display: 'flex', alignItems: 'center', gap: '6px' }}>
                     <Bell size={14} color="#f59e0b" /> Automated Alerts Log
@@ -186,11 +191,12 @@ export default function Navbar({ currentUser, onLogout, onOpenChangePassword, ac
                         </div>
                       </div>
                     ))}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* User Profile */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -201,6 +207,11 @@ export default function Navbar({ currentUser, onLogout, onOpenChangePassword, ac
               <span className={`badge ${roleInfo.class}`} style={{ fontSize: '0.6rem', padding: '2px 8px' }}>
                 <RoleIcon size={10} /> {roleInfo.label}
               </span>
+              {isDemoMode && (
+                <span className="badge badge-emerald" style={{ fontSize: '0.6rem', padding: '2px 8px', marginLeft: '4px' }}>
+                  Read-only demo
+                </span>
+              )}
             </div>
 
             {/* Avatar circle */}
@@ -215,15 +226,17 @@ export default function Navbar({ currentUser, onLogout, onOpenChangePassword, ac
               {(currentUser?.full_name || 'E').charAt(0)}
             </div>
 
-            <button
-              id="btn-change-password"
-              onClick={onOpenChangePassword}
-              className="btn btn-secondary"
-              title="Change Password"
-              style={{ padding: '7px 10px', borderRadius: '8px', gap: '0' }}
-            >
-              <Key size={15} color="#9ca3af" />
-            </button>
+            {!isDemoMode && (
+              <button
+                id="btn-change-password"
+                onClick={onOpenChangePassword}
+                className="btn btn-secondary"
+                title="Change Password"
+                style={{ padding: '7px 10px', borderRadius: '8px', gap: '0' }}
+              >
+                <Key size={15} color="#9ca3af" />
+              </button>
+            )}
 
             <button
               id="btn-logout"
